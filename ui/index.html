@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI SDK Test</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root { --bg:#f3e8de; --card:#fbf6f1; --fg:#1d1d1b; --muted:#6b625c; --line:#d9cbbf; --purple:#7a4e7a; --blue:#2f5f8a; --err:#b3261e; --ok:#2f6f4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 Inter, system-ui, sans-serif; }
+  .app { max-width:430px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; background:var(--bg); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:4px solid var(--blue); }
+  header .logo { font:700 24px 'Playfair Display', serif; } header .logo small { display:block; font:11px Inter; color:var(--muted); }
+  header .model { font-size:11px; color:var(--muted); text-align:right; }
+  main { flex:1; padding:16px; overflow:auto; }
+  h1 { font:700 22px 'Playfair Display', serif; margin:0 0 4px; } h2 { font:600 18px 'Playfair Display', serif; margin:0 0 10px; }
+  .sub { color:var(--muted); margin:0 0 12px; }
+  .view { display:none; } .view.active { display:block; }
+  nav.bottom { display:flex; justify-content:space-around; border-top:4px solid var(--blue); padding:8px 0 10px; background:var(--bg); position:sticky; bottom:0; }
+  nav.bottom button { background:none; border:0; font:500 12px Inter; color:var(--blue); cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  nav.bottom button span { font-size:20px; } nav.bottom button.active { color:var(--purple); }
+  .block { border-top:1px solid var(--line); padding:14px 0; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { border:2px solid var(--purple); color:var(--purple); background:none; border-radius:999px; padding:4px 14px; font:500 13px Inter; cursor:pointer; }
+  .chip.on { background:var(--purple); color:#fff; }
+  .swatches { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; background:#fff; border:2px solid var(--fg); border-radius:14px; padding:12px; }
+  .sw { aspect-ratio:1; border-radius:50%; border:2px solid var(--purple); cursor:pointer; display:grid; place-items:center; color:#fff; font-size:16px; }
+  .sw.on { outline:3px solid var(--purple); outline-offset:2px; }
+  input[type=text], textarea, select { width:100%; font:inherit; padding:9px 14px; border:2px solid var(--purple); border-radius:999px; background:var(--card); color:var(--fg); }
+  textarea { border-radius:14px; border-color:var(--blue); }
+  .btn { display:block; width:100%; max-width:220px; margin:10px auto 0; border:0; border-radius:999px; padding:9px 16px; font:600 13px Inter; text-transform:uppercase; color:#fff; background:var(--blue); cursor:pointer; }
+  .btn.purple { background:var(--purple); } .btn.ghost { background:none; color:var(--blue); border:2px solid var(--blue); }
+  .btn:disabled { opacity:.5; cursor:wait; }
+  .photo { position:relative; display:grid; place-items:center; min-height:180px; margin:8px 0; }
+  .photo img { max-width:240px; max-height:260px; object-fit:contain; }
+  .photo label { position:absolute; right:10px; bottom:0; width:64px; height:64px; border-radius:50%; background:var(--purple); color:#fff; display:grid; place-items:center; font-size:26px; cursor:pointer; border:3px solid var(--bg); outline:2px solid var(--purple); }
+  .photo input { display:none; }
+  .meta { font-size:12px; color:var(--muted); margin-top:8px; font-variant-numeric:tabular-nums; }
+  .ok { color:var(--ok); } .err { color:var(--err); white-space:pre-wrap; font-size:13px; }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px; overflow:auto; font-size:12px; margin:10px 0 0; }
+  .prefs { display:flex; gap:8px; margin-bottom:10px; } .prefs label { flex:1; font-size:12px; color:var(--muted); } .prefs select { margin-top:2px; padding:6px 10px; }
+  #log { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+  .msg { padding:9px 12px; border-radius:14px; max-width:85%; white-space:pre-wrap; }
+  .msg.user { align-self:flex-end; background:var(--purple); color:#fff; } .msg.assistant { align-self:flex-start; background:var(--card); border:1px solid var(--line); }
+  .msg small { display:block; opacity:.7; font-size:11px; margin-top:4px; }
+  .msg .btn { margin:8px 0 0; max-width:none; font-size:12px; padding:7px 12px; }
+  .composer { display:flex; gap:8px; } .composer textarea { border-radius:14px; border-color:var(--purple); }
+  .composer button { flex:none; width:auto; margin:0; }
+  /* Outfit-Screen */
+  #outfit h1 { text-align:center; font-size:20px; margin:4px 0 12px; }
+  .slot { margin-bottom:10px; } .slot-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-left:4px; }
+  .rail { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; padding:4px 30%; scrollbar-width:none; }
+  .rail::-webkit-scrollbar { display:none; }
+  .piece { flex:none; width:40%; scroll-snap-align:center; border-radius:14px; aspect-ratio:1; display:flex; flex-direction:column; justify-content:flex-end; padding:8px; position:relative; transition:transform .2s, opacity .2s; opacity:.55; transform:scale(.88); border:1px solid var(--line); }
+  .piece.center { opacity:1; transform:scale(1); box-shadow:0 4px 14px rgba(0,0,0,.15); }
+  .piece .icon { position:absolute; inset:0; display:grid; place-items:center; font-size:46px; }
+  .piece .name { position:relative; background:rgba(255,255,255,.85); color:var(--fg); border-radius:8px; padding:2px 6px; font-size:11px; }
+  .empty { font-size:12px; color:var(--muted); padding:16px; text-align:center; border:1px dashed var(--line); border-radius:14px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">AI SDK Test<small>Kleidungserkennung &amp; Styling-Chat</small></div>
+    <div class="model">Modell<br><b>{{MODEL}}</b></div>
+  </header>
+
+  <main>
+    <!-- Flow 1: Teil hinzufügen -> Details (KI befüllt vor, speichert nicht) -->
+    <section class="view active" id="garment">
+      <h1>Neues Teil hinzufügen</h1>
+      <p class="sub">Foto wählen, dann selbst ausfüllen oder per KI vorbefüllen lassen.</p>
+      <div class="photo">
+        <img id="preview" alt="" hidden>
+        <span id="nophoto" class="sub">Noch kein Foto</span>
+        <label title="Foto wählen">📷<input type="file" id="file" accept="image/jpeg,image/png,image/webp"></label>
+      </div>
+      <button class="btn purple" id="analyze" disabled>✨ KI-Analyse</button>
+      <div id="analyzeMeta"></div>
+
+      <div class="block"><h2>Name</h2><input type="text" id="fName" maxlength="100" placeholder="z. B. Graues T-Shirt"></div>
+      <div class="block"><h2>Kategorie</h2><div class="chips" id="fLayer"></div><div class="chips" id="fCategory" style="margin-top:10px"></div></div>
+      <div class="block"><h2>Saison</h2><div class="chips" id="fSeasons"></div></div>
+      <div class="block"><h2>Marke</h2><input type="text" id="fBrand" maxlength="100" placeholder="Marke suchen …"></div>
+      <div class="block"><h2>Farbpalette</h2><div class="swatches" id="fColors"></div><div class="meta" id="colorPick"></div></div>
+      <div class="block"><h2>Material</h2><div class="chips" id="fMaterial"></div></div>
+      <div class="block"><h2>Notizen</h2><textarea id="fNotes" rows="3" maxlength="1000"></textarea></div>
+      <button class="btn" id="save">Änderungen speichern</button>
+      <button class="btn purple" id="reset">Änderungen zurücksetzen</button>
+      <div id="saveOut"></div>
+    </section>
+
+    <!-- Flow 2a: Styling-Chat -->
+    <section class="view" id="chat">
+      <h1>Styling</h1>
+      <p class="sub">Beschreib, was du anziehen willst. Max. eine Rückfrage, dann kommt ein Vorschlag.</p>
+      <div class="prefs">
+        <label>Kleidungsart<select id="pgender"><option value="all">alles</option><option value="masculine">maskulin</option><option value="feminine">feminin</option></select></label>
+        <label>Stil<select id="pfit"><option value="regular">regular</option><option value="oversized">oversized</option><option value="slim_fit">slim fit</option><option value="relaxed">relaxed</option></select></label>
+      </div>
+      <div id="log"></div>
+      <div class="composer">
+        <textarea id="ctext" rows="2" placeholder="z. B. etwas Warmes für einen Herbstspaziergang"></textarea>
+        <button class="btn" id="csend">Senden</button>
+      </div>
+      <button class="btn ghost" id="creset">Neuer Chat</button>
+      <div class="meta" id="chatMeta"></div>
+    </section>
+
+    <!-- Flow 2b: Outfit zusammenstellen (Slider pro Slot, Mock-Garderobe) -->
+    <section class="view" id="outfit">
+      <h1 id="outfitTitle"></h1>
+      <div id="slots"></div>
+      <button class="btn" id="saveLook">In „Looks“ speichern</button>
+      <button class="btn ghost" id="backChat">Zurück zum Chat</button>
+      <div id="lookOut"></div>
+    </section>
+  </main>
+
+  <nav class="bottom">
+    <button data-view="garment" class="active"><span>👕</span>Garderobe</button>
+    <button data-view="chat"><span>🧍</span>Styling</button>
+  </nav>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const metaLine = (r) => `${r.durationMs} ms · Tokens: ${r.usage.inputTokens} in / ${r.usage.outputTokens} out = ${r.usage.totalTokens}`;
+const errorHtml = (r) => `<div class="err">✗ ${esc(r.errorType ?? 'Fehler')}: ${esc(r.error ?? '')}</div>` + (r.rawText ? `<pre>${esc(r.rawText)}</pre>` : '');
+async function post(url, body, headers = { 'Content-Type': 'application/json' }) {
+  const res = await fetch(url, { method: 'POST', headers, body: headers['Content-Type'] === 'application/json' ? JSON.stringify(body) : body });
+  return res.json();
+}
+async function busy(btn, fn) { btn.disabled = true; const t = btn.textContent; btn.textContent = '…'; try { await fn(); } finally { btn.disabled = false; btn.textContent = t; } }
+function show(view) {
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === view));
+  document.querySelectorAll('nav.bottom button').forEach((b) => b.classList.toggle('active', b.dataset.view === (view === 'outfit' ? 'chat' : view)));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav.bottom button').forEach((b) => b.onclick = () => show(b.dataset.view));
+
+// --- Enums (wie src/schemas.ts) ---
+const LAYERS = { top: 'Oberteile', bottom: 'Unterteile', full_body: 'Einteiler', shoes: 'Schuhe', outer: 'Jacken/Mäntel' };
+const CATEGORIES = {
+  outer: ['jacket', 'blazer', 'coat'], top: ['t_shirt', 'shirt', 'blouse', 'polo', 'tank_top', 'sweater', 'hoodie', 'cardigan'],
+  bottom: ['jeans', 'trousers', 'shorts', 'skirt', 'leggings', 'sweatpants'], full_body: ['dress', 'jumpsuit'],
+  shoes: ['sneakers', 'boots', 'sandals', 'heels', 'dress_shoes'],
+};
+const SEASONS = { spring: 'Frühling', summer: 'Sommer', autumn: 'Herbst', winter: 'Winter', transitional_season: 'Übergang' };
+const COLORS = { black:'#1b1b1b', white:'#ffffff', grey:'#9aa1aa', beige:'#d6c6a6', brown:'#8a5a3c', gold:'#b8860b', orange:'#f57c20', red:'#dc2626',
+  yellow:'#fbbf24', olive:'#5f6b12', green:'#16a34a', petrol:'#0f6e6a', blue:'#2563eb', turquoise:'#06b6d4', purple:'#7a4e7a', pink:'#f4a6c4',
+  silver:'#d1d5db', multicolor:'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' };
+const MATERIALS = { cotton:'Baumwolle', linen:'Leinen', wool:'Wolle', cashmere:'Kaschmir', silk:'Seide', denim:'Denim', leather:'Leder',
+  faux_leather:'Kunstleder', suede:'Wildleder', polyester:'Polyester', viscose:'Viskose', nylon:'Nylon', other:'Sonstiges' };
+const ICON = { outer:'🧥', top:'👕', bottom:'👖', full_body:'👗', shoes:'👟' };
+
+// --- Flow 1: Detail-Formular ---
+const form = { layer: null, category: null, seasons: [], colors: [], material: null };
+function chips(el, entries, isOn, onClick) {
+  el.innerHTML = '';
+  for (const [value, label] of entries) {
+    const b = document.createElement('button'); b.className = 'chip' + (isOn(value) ? ' on' : ''); b.textContent = label;
+    b.onclick = () => { onClick(value); renderForm(); }; el.append(b);
+  }
+}
+const toggle = (list, v) => list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+function renderForm() {
+  chips($('fLayer'), Object.entries(LAYERS), (v) => form.layer === v, (v) => { form.layer = v; if (!CATEGORIES[v].includes(form.category)) form.category = null; });
+  chips($('fCategory'), form.layer ? [...CATEGORIES[form.layer], 'other'].map((c) => [c, c]) : [], (v) => form.category === v, (v) => { form.category = v; });
+  const allSeasons = ['spring', 'summer', 'autumn', 'winter'];
+  chips($('fSeasons'), [['all', 'Alle'], ...Object.entries(SEASONS)], (v) => v === 'all' ? allSeasons.every((s) => form.seasons.includes(s)) : form.seasons.includes(v),
+    (v) => { form.seasons = v === 'all' ? (allSeasons.every((s) => form.seasons.includes(s)) ? [] : [...new Set([...form.seasons, ...allSeasons])]) : toggle(form.seasons, v); });
+  chips($('fMaterial'), Object.entries(MATERIALS), (v) => form.material === v, (v) => { form.material = form.material === v ? null : v; });
+  $('fColors').innerHTML = '';
+  for (const [name, css] of Object.entries(COLORS)) {
+    const d = document.createElement('div'); d.className = 'sw' + (form.colors.includes(name) ? ' on' : ''); d.style.background = css; d.title = name;
+    d.textContent = form.colors.includes(name) ? form.colors.indexOf(name) + 1 : '';
+    d.style.color = ['white', 'beige', 'silver', 'yellow'].includes(name) ? '#000' : '#fff';
+    d.onclick = () => { form.colors = toggle(form.colors, name); renderForm(); }; $('fColors').append(d);
+  }
+  $('colorPick').textContent = form.colors.length ? `Deine Auswahl (Hauptfarbe zuerst): ${form.colors.join(', ')}` : '';
+}
+function resetForm() {
+  Object.assign(form, { layer: null, category: null, seasons: [], colors: [], material: null });
+  for (const id of ['fName', 'fBrand', 'fNotes']) $(id).value = '';
+  $('saveOut').innerHTML = ''; $('analyzeMeta').innerHTML = ''; renderForm();
+}
+$('reset').onclick = resetForm;
+$('save').onclick = () => {
+  const row = { layer: form.layer, category: form.category, name: $('fName').value.trim(), colors: form.colors, seasons: form.seasons,
+    material: form.material, brand: $('fBrand').value.trim() || null, notes: $('fNotes').value.trim() || null };
+  $('saveOut').innerHTML = `<div class="meta">Demo: nichts gespeichert. Das ginge an <code>public.garments</code>:</div><pre>${esc(JSON.stringify(row, null, 2))}</pre>`;
+};
+$('file').onchange = () => {
+  const f = $('file').files[0]; $('analyze').disabled = !f;
+  if (f) { $('preview').src = URL.createObjectURL(f); $('preview').hidden = false; $('nophoto').hidden = true; }
+};
+// Verkleinert auf max. 1024 px (JPEG 0.85): unter 5-MB-Bucket-Limit, weniger Input-Tokens
+async function downscale(file, max = 1024) {
+  const img = await createImageBitmap(file);
+  const s = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
+}
+// KI befüllt nur vor – User kann alles ändern, gespeichert wird erst per Button
+$('analyze').onclick = () => busy($('analyze'), async () => {
+  const f = $('file').files[0];
+  $('analyzeMeta').innerHTML = '<div class="meta">Analysiere …</div>';
+  const r = await post('/api/image', await downscale(f), { 'Content-Type': 'image/jpeg', 'X-Filename': encodeURIComponent(f.name) });
+  if (!r.ok) return $('analyzeMeta').innerHTML = errorHtml(r);
+  const g = r.output;
+  Object.assign(form, { layer: g.layer, category: g.category, seasons: g.seasons, colors: g.colors, material: g.material });
+  $('fName').value = g.name ?? ''; $('fBrand').value = g.brand ?? ''; $('fNotes').value = g.notes ?? '';
+  renderForm();
+  $('analyzeMeta').innerHTML = `<div class="meta ok">✓ vorbefüllt · Sicherheit ${Math.round(g.confidence * 100)} % · ${metaLine(r)}. Bitte prüfen.</div>`;
+});
+renderForm();
+
+// --- Flow 2a: Chat ---
+let history = [], totalTokens = 0;
+function addMsg(role, text, info = '', outfit = null) {
+  const d = document.createElement('div'); d.className = `msg ${role}`;
+  d.innerHTML = esc(text) + (info ? `<small>${esc(info)}</small>` : '');
+  if (outfit) {
+    const b = document.createElement('button'); b.className = 'btn purple'; b.textContent = 'Outfit zusammenstellen →';
+    b.onclick = () => openOutfit(outfit); d.append(b);
+  }
+  $('log').append(d); d.scrollIntoView({ block: 'nearest' });
+}
+async function send() {
+  const text = $('ctext').value.trim(); if (!text) return;
+  $('ctext').value = ''; history.push({ role: 'user', content: text }); addMsg('user', text);
+  await busy($('csend'), async () => {
+    const r = await post('/api/chat', { history, preferences: { gender: $('pgender').value, fit: $('pfit').value } });
+    if (!r.ok) { history.pop(); $('chatMeta').innerHTML = errorHtml(r); return; }
+    totalTokens += r.usage.totalTokens;
+    // Off-topic: weder Frage noch Antwort in den Verlauf (kein Jailbreak über mehrere Turns)
+    if (r.meta?.offTopic) history.pop(); else history.push({ role: 'assistant', content: r.output.reply });
+    addMsg('assistant', r.output.reply, metaLine(r) + (r.meta?.offTopic ? ' · off-topic' : ''), r.output.outfit);
+    $('chatMeta').textContent = `Tokens im Chat gesamt: ${totalTokens}`;
+  });
+}
+$('csend').onclick = send;
+$('ctext').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+$('creset').onclick = () => { history = []; totalTokens = 0; $('log').innerHTML = ''; $('chatMeta').textContent = ''; };
+
+// --- Flow 2b: Outfit-Screen. Mock-Garderobe statt Supabase; die KI sieht diese Daten nie. ---
+const WARDROBE = [
+  ['Beige Lederjacke', 'outer', 'jacket', ['beige'], ['spring', 'autumn', 'transitional_season']],
+  ['Roter Mantel', 'outer', 'coat', ['red'], ['autumn', 'winter']],
+  ['Hellblauer Mantel', 'outer', 'coat', ['blue', 'white'], ['spring', 'transitional_season']],
+  ['Grauer Blazer', 'outer', 'blazer', ['grey'], ['spring', 'autumn', 'transitional_season']],
+  ['Weinrotes Wickelshirt', 'top', 'blouse', ['red'], ['spring', 'summer']],
+  ['Weißes T-Shirt', 'top', 't_shirt', ['white'], ['spring', 'summer']],
+  ['Graues T-Shirt', 'top', 't_shirt', ['grey'], ['spring', 'summer', 'autumn']],
+  ['Hellblaues Hemd', 'top', 'shirt', ['blue'], ['spring', 'autumn', 'transitional_season']],
+  ['Beiger Strickpulli', 'top', 'sweater', ['beige'], ['autumn', 'winter']],
+  ['Schwarzer Hoodie', 'top', 'hoodie', ['black'], ['autumn', 'winter', 'transitional_season']],
+  ['Weißes Tanktop', 'top', 'tank_top', ['white'], ['summer']],
+  ['Blaue Skinny Jeans', 'bottom', 'jeans', ['blue'], ['spring', 'autumn', 'winter', 'transitional_season']],
+  ['Schwarze Stoffhose', 'bottom', 'trousers', ['black'], ['spring', 'autumn', 'winter']],
+  ['Graue Anzughose', 'bottom', 'trousers', ['grey'], ['autumn', 'winter', 'transitional_season']],
+  ['Beige Shorts', 'bottom', 'shorts', ['beige'], ['summer']],
+  ['Plisseerock grün', 'bottom', 'skirt', ['green'], ['spring', 'summer']],
+  ['Schwarzes Midikleid', 'full_body', 'dress', ['black'], ['spring', 'summer', 'autumn']],
+  ['Weiße Sneaker', 'shoes', 'sneakers', ['white'], ['spring', 'summer', 'transitional_season']],
+  ['Rote Sneaker', 'shoes', 'sneakers', ['red', 'white'], ['spring', 'summer']],
+  ['Graue Sneaker', 'shoes', 'sneakers', ['grey', 'white'], ['spring', 'autumn']],
+  ['Braune Boots', 'shoes', 'boots', ['brown'], ['autumn', 'winter']],
+  ['Schwarze Lederschuhe', 'shoes', 'dress_shoes', ['black'], ['spring', 'autumn', 'winter']],
+  ['Ledersandalen', 'shoes', 'sandals', ['brown'], ['summer']],
+].map(([name, layer, category, colors, seasons], i) => ({ id: i + 1, name, layer, category, colors, seasons }));
+
+const overlaps = (a, b) => !a?.length || a.some((x) => b.includes(x));
+/** Filter pro Slot: category Pflicht, colors/seasons optional. Ohne Treffer: nur nach category. */
+function matchSlot(filter) {
+  const byCategory = WARDROBE.filter((g) => filter.categories.includes(g.category));
+  const strict = byCategory.filter((g) => overlaps(filter.colors, g.colors) && overlaps(filter.seasons, g.seasons));
+  return strict.length ? { items: strict, relaxed: false } : { items: byCategory, relaxed: byCategory.length > 0 };
+}
+let currentOutfit = null;
+function openOutfit(outfit) {
+  currentOutfit = outfit;
+  $('outfitTitle').textContent = outfit.title; $('slots').innerHTML = ''; $('lookOut').innerHTML = '';
+  for (const slot of ['outer', 'top', 'full_body', 'bottom', 'shoes']) {
+    const filter = outfit[slot]; if (!filter) continue;
+    const { items, relaxed } = matchSlot(filter);
+    const wrap = document.createElement('div'); wrap.className = 'slot';
+    wrap.innerHTML = `<div class="slot-label">${LAYERS[slot]}${relaxed ? ' · keine Farbe/Saison passend, zeige nur Kategorie' : ''}</div>`;
+    if (!items.length) { wrap.innerHTML += `<div class="empty">Kein passendes Teil (${esc(filter.categories.join(', '))})</div>`; $('slots').append(wrap); continue; }
+    const rail = document.createElement('div'); rail.className = 'rail'; rail.dataset.slot = slot;
+    for (const g of items) {
+      const p = document.createElement('div'); p.className = 'piece'; p.dataset.id = g.id;
+      p.style.background = COLORS[g.colors[0]];
+      p.innerHTML = `<div class="icon">${ICON[g.layer]}</div><div class="name">${esc(g.name)}</div>`;
+      p.onclick = () => p.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      rail.append(p);
+    }
+    rail.onscroll = () => markCenter(rail);
+    wrap.append(rail); $('slots').append(wrap);
+  }
+  show('outfit');
+  requestAnimationFrame(() => document.querySelectorAll('.rail').forEach(markCenter));
+}
+function markCenter(rail) {
+  const mid = rail.getBoundingClientRect().left + rail.clientWidth / 2;
+  let best = null, dist = Infinity;
+  for (const p of rail.children) { const r = p.getBoundingClientRect(); const d = Math.abs(r.left + r.width / 2 - mid); if (d < dist) { dist = d; best = p; } }
+  for (const p of rail.children) p.classList.toggle('center', p === best);
+}
+$('saveLook').onclick = () => {
+  const look = { name: currentOutfit.title, garment_ids: [...document.querySelectorAll('.piece.center')].map((p) => Number(p.dataset.id)) };
+  $('lookOut').innerHTML = `<div class="meta">Demo: nichts gespeichert. Auswahl + KI-Filter:</div><pre>${esc(JSON.stringify({ look, aiFilter: currentOutfit }, null, 2))}</pre>`;
+};
+$('backChat').onclick = () => show('chat');
+</script>
+</body>
+</html>
